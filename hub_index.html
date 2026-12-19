@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1132"><title>Ferme Badr · Ration & suivi</title>
+<style>
+:root{--bg:#0e1132;--card:#161a47;--line:#262a5c;--ink:#f3f1ff;--mute:#8d91bd;--ac:#a8adff;--ok:#6fe39b;--or:#ffb35c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px "Segoe UI",Tahoma,sans-serif;color-scheme:dark;padding:12px 12px 40px}
+main{max-width:560px;margin:auto}h1{font-size:1.3rem;margin:6px 0 2px}.m{color:var(--mute);font-size:.85rem}
+h2{color:var(--mute);font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin:18px 4px 8px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.n{font-size:1.5rem;font-weight:700}
+select,a.b{width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+a.b{display:block;text-align:center;text-decoration:none;border-color:var(--ac);background:#1a1e4d;margin-top:0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ok{color:var(--ok)}.or{color:var(--or)}
+</style></head><body><main>
+<h1>Ferme Badr</h1><div class="m">Vue d'ensemble · lecture seule du suivi et des rations</div>
+<h2>Ouvrir</h2><div class="g"><a class="b" href="../ferme_badr/">Suivi du troupeau</a><a class="b" href="../Ovin/">Rations ovins</a></div>
+<h2>Par catégorie</h2><div id="cats"></div>
+<div class="m" id="note"></div>
+<script>
+const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||d)}catch(e){return JSON.parse(d)}};
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CATS=[['Brebis','Brebis'],['Bélier','Béliers'],['Agnelle','Agnelles'],['Agneau','Agneaux']];
+let sel=J('hub_rations','{}');
+function draw(){
+ const an=J('ferme_badr_animaux','[]'),pe=J('ferme_badr_pesees','[]'),sv=J('nachit_saved','[]');
+ const last={};pe.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(p=>last[p.boucle]=+p.poids);
+ document.getElementById('cats').innerHTML=CATS.map(([k,l])=>{
+  const a=an.filter(x=>x.categorie===k),w=a.map(x=>last[x.boucle]).filter(v=>v>0),avg=w.length?w.reduce((s,v)=>s+v,0)/w.length:null;
+  const i=sel[k],r=i!=null&&sv.find(x=>x.n===i),rw=r&&parseFloat(r.s&&r.s.w),flag=avg&&rw&&Math.abs(avg-rw)>5;
+  const opts=['<option value="">Choisir une ration…</option>'].concat(sv.map(x=>`<option${x.n===i?' selected':''}>${esc(x.n)}</option>`)).join('');
+  return `<div class="c"><div class="r"><span class="n">${a.length}</span><b>${l}</b><span class="m">${avg?avg.toFixed(1).replace('.',',')+' kg moy.':'poids : —'}</span></div>
+  <select onchange="pick('${k}',this.value)">${opts}</select>
+  ${flag?`<div class="or m" style="margin-top:6px">Ration calculée pour ${rw} kg : poids moyen ${avg.toFixed(0)} kg, pensez à recalculer.</div>`:r?'<div class="ok m" style="margin-top:6px">Ration choisie</div>':''}</div>`}).join('');
+ document.getElementById('note').textContent=sv.length?'':"Aucune ration trouvée : enregistrez-en une dans l'application Ovins.";
+}
+function pick(k,v){sel[k]=v||null;localStorage.setItem('hub_rations',JSON.stringify(sel));draw()}
+draw();addEventListener('focus',draw);document.addEventListener('visibilitychange',draw);
+</script></main></body></html>
